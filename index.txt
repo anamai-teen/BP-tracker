@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="theme-color" content="#0ea5e9"/>
+<meta name="description" content="Home BP Tracker v2.1.0"/>
+<title>Home BP Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ══════════════════════════════════════════
+   CSS VARIABLES — BRIGHT MODE
+══════════════════════════════════════════ */
+:root {
+  --bg:        #f0f6ff;
+  --bg2:       #e4eef9;
+  --bg3:       #d8e8f6;
+  --surface:   #ffffff;
+  --surface2:  #f7fafd;
+  --border:    #cde0f0;
+  --border2:   #b5ceea;
+  --text:      #1a2a3a;
+  --text-dim:  #5580a0;
+  --text-muted:#8aaccb;
+  --accent:    #0284c7;
+  --accent2:   #0ea5e9;
+  --accent-bg: rgba(14,165,233,.10);
+  --green:     #059669;
+  --green-bg:  rgba(5,150,105,.10);
+  --yellow:    #d97706;
+  --yellow-bg: rgba(217,119,6,.10);
+  --orange:    #ea580c;
+  --orange-bg: rgba(234,88,12,.10);
+  --red:       #dc2626;
+  --red-bg:    rgba(220,38,38,.10);
+  --purple:    #7c3aed;
+  --purple-bg: rgba(124,58,237,.10);
+  --header-from:#0369a1;
+  --header-to:  #0ea5e9;
+  --radius:    16px;
+  --radius-sm: 10px;
+  --shadow:    0 2px 12px rgba(14,120,200,.10);
+  --shadow-md: 0 4px 24px rgba(14,120,200,.15);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:'Kanit',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;
+  background:
+    radial-gradient(ellipse 70% 40% at 80% 0%, rgba(14,165,233,.12) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 30% at 10% 90%, rgba(5,150,105,.07) 0%, transparent 60%);
+  pointer-events:none;
+}
+
+/* ══ LAYOUT ══ */
+#app{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:0 0 80px;}
+
+/* ══ HEADER ══ */
+.app-header{
+  background:linear-gradient(135deg,var(--header-from),var(--header-to));
+  padding:16px 20px 20px;
+  box-shadow:0 4px 20px rgba(3,105,161,.25);
+}
+.app-header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.app-brand{font-size:.65rem;font-weight:500;color:rgba(255,255,255,.7);letter-spacing:.12em;text-transform:uppercase;}
+.app-title{font-size:1.5rem;font-weight:700;color:#fff;letter-spacing:-.02em;line-height:1.2;}
+.header-badge{
+  background:rgba(255,255,255,.2);backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,.3);
+  border-radius:12px;padding:6px 14px;text-align:center;
+}
+.header-badge-num{font-family:'JetBrains Mono',monospace;font-size:1.3rem;font-weight:700;color:#fff;line-height:1;}
+.header-badge-lbl{font-size:.6rem;color:rgba(255,255,255,.75);margin-top:1px;}
+
+/* patient selector bar */
+.patient-bar{
+  display:flex;align-items:center;justify-content:space-between;margin-top:2px;
+}
+.btn-patient{
+  display:flex;align-items:center;gap:8px;
+  background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);
+  border-radius:20px;padding:6px 14px;cursor:pointer;
+  color:#fff;font-family:'Kanit',sans-serif;font-size:.85rem;font-weight:500;
+  transition:background .2s;
+}
+.btn-patient:hover{background:rgba(255,255,255,.28);}
+.btn-patient .chevron{font-size:.7rem;opacity:.8;}
+.version-tag{font-size:.65rem;color:rgba(255,255,255,.6);background:rgba(255,255,255,.15);padding:3px 8px;border-radius:8px;}
+
+/* ══ TAB BAR (hidden — using bottom nav instead) ══ */
+.tab-bar{ display:none; }
+
+/* ══ CARDS ══ */
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  padding:18px 20px;margin:16px 16px 0;
+}
+.card:last-child{margin-bottom:0;}
+.card-title{font-size:.75rem;font-weight:600;color:var(--text-dim);margin-bottom:14px;
+  letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;gap:6px;}
+
+/* ══ LATEST READING ══ */
+.bp-summary{display:flex;gap:12px;align-items:stretch;}
+.bp-main{flex:2;}
+.bp-value{display:flex;align-items:baseline;gap:2px;}
+.bp-sys{font-family:'JetBrains Mono',monospace;font-size:2.8rem;font-weight:700;line-height:1;}
+.bp-sep{font-size:1.4rem;color:var(--text-muted);margin:0 3px;}
+.bp-dia{font-family:'JetBrains Mono',monospace;font-size:2.8rem;font-weight:700;line-height:1;}
+.bp-unit{font-size:.72rem;color:var(--text-dim);margin-top:3px;}
+.bp-side{flex:1;display:flex;flex-direction:column;gap:8px;}
+.bp-mini{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:10px;text-align:center;flex:1;
+}
+.bp-mini-label{font-size:.62rem;color:var(--text-dim);}
+.bp-mini-val{font-family:'JetBrains Mono',monospace;font-size:1.15rem;font-weight:700;margin-top:2px;color:var(--text);}
+
+/* ══ STATUS BADGE ══ */
+.status-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 12px;border-radius:20px;font-size:.72rem;font-weight:600;margin-top:8px;
+}
+.status-badge .dot{width:6px;height:6px;border-radius:50%;}
+.s-normal  {background:var(--green-bg); color:var(--green); border:1.5px solid rgba(5,150,105,.25);}
+.s-normal .dot{background:var(--green);}
+.s-elevated{background:var(--yellow-bg);color:var(--yellow);border:1.5px solid rgba(217,119,6,.25);}
+.s-elevated .dot{background:var(--yellow);}
+.s-high1   {background:var(--orange-bg);color:var(--orange);border:1.5px solid rgba(234,88,12,.25);}
+.s-high1 .dot{background:var(--orange);}
+.s-high2   {background:var(--red-bg);   color:var(--red);   border:1.5px solid rgba(220,38,38,.25);}
+.s-high2 .dot{background:var(--red);}
+.s-crisis  {background:#fef2f2;color:#991b1b;border:1.5px solid rgba(220,38,38,.4);}
+.s-crisis .dot{background:#dc2626;animation:pulse-dot 1s infinite;}
+.s-low     {background:var(--purple-bg);color:var(--purple);border:1.5px solid rgba(124,58,237,.25);}
+.s-low .dot{background:var(--purple);}
+@keyframes pulse-dot{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.4;transform:scale(1.6);}}
+
+/* ══ STATS ══ */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.stat-box{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:14px 12px;
+}
+.stat-label{font-size:.68rem;color:var(--text-dim);margin-bottom:4px;}
+.stat-val{font-family:'JetBrains Mono',monospace;font-size:1.6rem;font-weight:700;color:var(--accent);}
+.stat-sub{font-size:.62rem;color:var(--text-muted);margin-top:2px;}
+
+/* ══ CHART ══ */
+.chart-wrap{position:relative;height:190px;}
+.chart-legend{display:flex;gap:14px;margin-bottom:10px;}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:.7rem;color:var(--text-dim);}
+.legend-dot{width:8px;height:8px;border-radius:50%;}
+
+/* ══ BP SCALE ══ */
+.bp-scale .scale-row{
+  display:flex;align-items:center;gap:10px;
+  padding:7px 0;border-bottom:1px solid var(--border);font-size:.8rem;
+}
+.bp-scale .scale-row:last-child{border-bottom:none;}
+.scale-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.scale-name{flex:1;color:var(--text);}
+.scale-range{color:var(--text-dim);font-family:'JetBrains Mono',monospace;font-size:.7rem;}
+
+/* ══ FORM ══ */
+.form-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+.form-group{display:flex;flex-direction:column;gap:5px;}
+.form-group label{font-size:.72rem;font-weight:500;color:var(--text-dim);}
+.form-input{
+  background:var(--bg2);border:1.5px solid var(--border2);
+  border-radius:var(--radius-sm);padding:10px 8px;
+  color:var(--text);font-family:'JetBrains Mono',monospace;font-size:1.1rem;font-weight:700;
+  width:100%;outline:none;text-align:center;
+  transition:border-color .2s,background .2s,box-shadow .2s;
+  -moz-appearance:textfield;
+}
+.form-input::-webkit-outer-spin-button,.form-input::-webkit-inner-spin-button{-webkit-appearance:none;}
+.form-input:focus{border-color:var(--accent2);background:#fff;box-shadow:0 0 0 3px rgba(14,165,233,.15);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
+.form-select{
+  background:var(--bg2);border:1.5px solid var(--border2);
+  border-radius:var(--radius-sm);padding:10px 12px;
+  color:var(--text);font-family:'Kanit',sans-serif;font-size:.85rem;
+  width:100%;outline:none;cursor:pointer;transition:border-color .2s,box-shadow .2s;
+}
+.form-select:focus{border-color:var(--accent2);box-shadow:0 0 0 3px rgba(14,165,233,.15);}
+.form-note{
+  margin-top:10px;
+  background:var(--bg2);border:1.5px solid var(--border);
+  border-radius:var(--radius-sm);padding:10px 12px;
+  color:var(--text);font-family:'Kanit',sans-serif;font-size:.85rem;
+  width:100%;outline:none;resize:none;transition:border-color .2s;
+}
+.form-note:focus{border-color:var(--accent2);}
+.bp-preview{
+  margin-top:12px;padding:12px 14px;border-radius:var(--radius-sm);
+  background:var(--accent-bg);border:1.5px solid rgba(14,165,233,.3);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.bp-preview-nums{font-family:'JetBrains Mono',monospace;font-size:1.5rem;font-weight:700;color:var(--accent);}
+
+/* ══ BUTTONS ══ */
+.btn-primary{
+  width:100%;margin-top:14px;padding:13px;
+  background:linear-gradient(135deg,#0369a1,#0ea5e9);
+  border:none;border-radius:var(--radius-sm);
+  color:#fff;font-family:'Kanit',sans-serif;font-size:1rem;font-weight:600;
+  cursor:pointer;transition:all .2s;box-shadow:0 4px 14px rgba(14,165,233,.35);
+  letter-spacing:.02em;
+}
+.btn-primary:hover{opacity:.92;transform:translateY(-1px);}
+.btn-primary:active{transform:translateY(0);}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none;}
+.btn-green{
+  background:linear-gradient(135deg,#047857,#059669);
+  box-shadow:0 4px 14px rgba(5,150,105,.3);
+}
+.btn-outline{
+  width:100%;padding:11px;border:1.5px solid var(--border2);border-radius:var(--radius-sm);
+  background:var(--surface);color:var(--text-dim);font-family:'Kanit',sans-serif;
+  font-size:.9rem;cursor:pointer;transition:all .2s;
+}
+.btn-outline:hover{border-color:var(--accent2);color:var(--accent);}
+.btn-sm{
+  padding:7px 14px;border-radius:var(--radius-sm);border:1.5px solid var(--border2);
+  background:var(--surface);color:var(--text-dim);font-family:'Kanit',sans-serif;
+  font-size:.8rem;cursor:pointer;transition:all .2s;
+}
+.btn-sm:hover{border-color:var(--accent2);color:var(--accent);}
+.btn-danger{background:var(--red-bg);color:var(--red);border-color:rgba(220,38,38,.3);}
+.btn-danger:hover{background:rgba(220,38,38,.2);color:var(--red);border-color:rgba(220,38,38,.5);}
+
+/* ══ HISTORY LIST ══ */
+.history-item{
+  display:flex;align-items:center;gap:10px;
+  padding:11px 0;border-bottom:1px solid var(--border);
+  animation:fadeIn .3s ease;
+}
+.history-item:last-child{border-bottom:none;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+.hi-indicator{width:4px;height:42px;border-radius:2px;flex-shrink:0;}
+.hi-vals{flex:1;}
+.hi-bp{font-family:'JetBrains Mono',monospace;font-size:1.15rem;font-weight:700;}
+.hi-meta{font-size:.68rem;color:var(--text-dim);margin-top:2px;}
+.hi-pulse{text-align:right;margin-right:4px;}
+.hi-pulse-val{font-family:'JetBrains Mono',monospace;font-size:.95rem;font-weight:700;color:var(--text);}
+.hi-pulse-lbl{font-size:.6rem;color:var(--text-muted);}
+.hi-del{background:transparent;border:none;color:var(--text-muted);cursor:pointer;padding:4px;font-size:1rem;transition:color .2s;}
+.hi-del:hover{color:var(--red);}
+
+/* ══ PATIENT LIST ══ */
+.patient-item{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 14px;border-radius:var(--radius-sm);
+  border:1.5px solid var(--border);background:var(--surface2);
+  margin-bottom:8px;cursor:pointer;transition:all .2s;
+}
+.patient-item:hover,.patient-item.active-p{border-color:var(--accent2);background:var(--accent-bg);}
+.patient-avatar{
+  width:38px;height:38px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),#7c3aed);
+  display:flex;align-items:center;justify-content:center;
+  color:#fff;font-weight:700;font-size:1rem;flex-shrink:0;
+}
+.patient-info{flex:1;}
+.patient-name{font-size:.9rem;font-weight:600;color:var(--text);}
+.patient-meta{font-size:.68rem;color:var(--text-dim);margin-top:1px;}
+.patient-badge{font-size:.62rem;padding:2px 8px;border-radius:10px;background:var(--green-bg);color:var(--green);font-weight:600;}
+.patient-edit{background:transparent;border:none;cursor:pointer;font-size:1rem;color:var(--text-muted);padding:4px;transition:color .2s;}
+.patient-edit:hover{color:var(--accent);}
+.patient-del{background:transparent;border:none;cursor:pointer;font-size:1rem;color:var(--text-muted);padding:4px;transition:color .2s;}
+.patient-del:hover{color:var(--red);}
+
+/* ══ SETTINGS ══ */
+.setting-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 0;border-bottom:1px solid var(--border);
+}
+.setting-row:last-child{border-bottom:none;}
+.setting-label{font-size:.88rem;font-weight:500;color:var(--text);}
+.setting-sub{font-size:.7rem;color:var(--text-dim);margin-top:2px;}
+.gas-input-field{
+  width:100%;background:var(--bg2);border:1.5px solid var(--border2);
+  border-radius:var(--radius-sm);padding:10px 12px;
+  color:var(--text);font-family:'Kanit',sans-serif;font-size:.82rem;
+  outline:none;transition:border-color .2s;margin-bottom:8px;
+}
+.gas-input-field:focus{border-color:var(--accent2);}
+.gas-status-msg{font-size:.75rem;margin-top:4px;padding:6px 10px;border-radius:8px;}
+.gas-ok{background:var(--green-bg);color:var(--green);}
+.gas-err{background:var(--red-bg);color:var(--red);}
+
+/* ══ MODAL ══ */
+.modal-overlay{
+  position:fixed;inset:0;z-index:200;
+  background:rgba(10,30,60,.45);backdrop-filter:blur(4px);
+  display:flex;align-items:flex-end;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .25s;
+}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal-sheet{
+  width:100%;max-width:480px;
+  background:var(--surface);border-radius:24px 24px 0 0;
+  padding:20px 20px 32px;
+  transform:translateY(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);
+  max-height:80vh;overflow-y:auto;
+}
+.modal-overlay.open .modal-sheet{transform:translateY(0);}
+.modal-handle{width:40px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 16px;}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.modal-title{font-size:1rem;font-weight:700;color:var(--text);}
+.modal-close{
+  background:var(--bg2);border:none;border-radius:50%;
+  width:30px;height:30px;cursor:pointer;font-size:1rem;color:var(--text-dim);
+  display:flex;align-items:center;justify-content:center;transition:background .2s;
+}
+.modal-close:hover{background:var(--border2);}
+
+/* password lock overlay */
+.pw-lock{
+  position:fixed;inset:0;z-index:300;
+  background:rgba(0,30,60,.6);backdrop-filter:blur(6px);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.pw-box{
+  background:var(--surface);border-radius:var(--radius);
+  padding:28px 24px;width:100%;max-width:340px;
+  box-shadow:var(--shadow-md);text-align:center;
+}
+.pw-icon{font-size:2.5rem;margin-bottom:8px;}
+.pw-title{font-size:1.1rem;font-weight:700;color:var(--text);margin-bottom:4px;}
+.pw-sub{font-size:.78rem;color:var(--text-dim);margin-bottom:16px;}
+.pw-input{
+  width:100%;background:var(--bg2);border:1.5px solid var(--border2);
+  border-radius:var(--radius-sm);padding:11px 14px;
+  color:var(--text);font-family:'JetBrains Mono',monospace;font-size:1rem;
+  outline:none;text-align:center;letter-spacing:.2em;margin-bottom:12px;
+  transition:border-color .2s,box-shadow .2s;
+}
+.pw-input:focus{border-color:var(--accent2);box-shadow:0 0 0 3px rgba(14,165,233,.15);}
+.pw-err{font-size:.75rem;color:var(--red);margin-bottom:8px;min-height:18px;}
+
+/* ══ SYNC BAR ══ */
+.sync-bar{
+  display:flex;align-items:center;gap:8px;padding:8px 12px;
+  border-radius:var(--radius-sm);background:var(--accent-bg);
+  border:1px solid rgba(14,165,233,.25);font-size:.75rem;color:var(--accent);margin-bottom:12px;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+.spinning{display:inline-block;animation:spin 1s linear infinite;}
+
+/* ══ EMPTY STATE ══ */
+.empty{text-align:center;padding:32px 16px;color:var(--text-muted);}
+.empty-icon{font-size:2.8rem;margin-bottom:8px;opacity:.5;}
+.empty-text{font-size:.85rem;line-height:1.6;}
+
+/* ══ SECTION HIDDEN ══ */
+.tab-section{display:none;}
+.tab-section.active{display:block;}
+
+/* ══ TOAST ══ */
+#toast{
+  position:fixed;bottom:80px;left:50%;transform:translateX(-50%);
+  padding:9px 20px;border-radius:20px;font-size:.82rem;font-weight:600;
+  opacity:0;pointer-events:none;transition:opacity .3s;z-index:999;
+  white-space:nowrap;box-shadow:var(--shadow-md);
+}
+#toast.show{opacity:1;}
+#toast.success{background:#059669;color:#fff;}
+#toast.error{background:#dc2626;color:#fff;}
+#toast.info{background:var(--accent);color:#fff;}
+
+/* ══ BOTTOM NAV ══ */
+.bottom-nav{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:480px;
+  background:rgba(255,255,255,.96);backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  border-top:1.5px solid var(--border);
+  display:flex;z-index:100;
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+.nav-btn{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:10px 0 12px;border:none;background:transparent;
+  color:var(--text-muted);cursor:pointer;transition:color .2s;
+}
+.nav-btn .nav-icon{font-size:1.35rem;}
+.nav-btn .nav-lbl{font-size:.62rem;font-family:'Kanit',sans-serif;font-weight:500;}
+.nav-btn.active{color:var(--accent);}
+.nav-btn.active .nav-lbl{font-weight:700;}
+
+/* ══ SECTION PADDING ══ */
+.sec-body{padding-bottom:16px;}
+
+/* ══ MISC ══ */
+.divider{height:1px;background:var(--border);margin:14px 0;}
+.info-box{
+  background:var(--accent-bg);border:1px solid rgba(14,165,233,.25);
+  border-radius:var(--radius-sm);padding:10px 12px;
+  font-size:.75rem;color:var(--accent);display:flex;gap:8px;align-items:flex-start;
+  margin-bottom:12px;
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ══ HEADER ══ -->
+  <div class="app-header">
+    <div class="app-header-top">
+      <div>
+        <div class="app-brand">HOME BP TRACKER</div>
+        <div class="app-title">บันทึกความดันโลหิต</div>
+      </div>
+      <div class="header-badge">
+        <div class="header-badge-num" id="hdrCount">0</div>
+        <div class="header-badge-lbl">รายการ</div>
+      </div>
+    </div>
+    <div class="patient-bar">
+      <button class="btn-patient" onclick="openPatientModal()">
+        <span>👤</span>
+        <span id="currentPatientName">เลือกคนไข้</span>
+        <span class="chevron">▾</span>
+      </button>
+      <span class="version-tag">v2.1.0</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       TAB: HOME
+  ══════════════════════════════════════ -->
+  <section class="tab-section active sec-body" id="sec-home">
+    <!-- Latest -->
+    <div class="card">
+      <div class="card-title">📊 การวัดล่าสุด</div>
+      <div id="latestContent">
+        <div class="empty"><div class="empty-icon">💓</div><div class="empty-text">ยังไม่มีข้อมูล<br>เลือกคนไข้และเริ่มบันทึก</div></div>
+      </div>
+    </div>
+    <!-- Stats -->
+    <div class="card">
+      <div class="card-title">📈 สถิติ 7 วัน</div>
+      <div class="stats-grid">
+        <div class="stat-box"><div class="stat-label">ค่าเฉลี่ย SYS</div><div class="stat-val" id="avgSys">--</div><div class="stat-sub">mmHg</div></div>
+        <div class="stat-box"><div class="stat-label">ค่าเฉลี่ย DIA</div><div class="stat-val" id="avgDia">--</div><div class="stat-sub">mmHg</div></div>
+        <div class="stat-box"><div class="stat-label">ค่าเฉลี่ย ชีพจร</div><div class="stat-val" id="avgPulse">--</div><div class="stat-sub">bpm</div></div>
+        <div class="stat-box"><div class="stat-label">จำนวนครั้ง</div><div class="stat-val" id="totalCount">0</div><div class="stat-sub">ครั้ง</div></div>
+      </div>
+    </div>
+    <!-- Chart -->
+    <div class="card">
+      <div class="card-title">📉 แนวโน้ม 14 ครั้งล่าสุด</div>
+      <div class="chart-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#0ea5e9"></div>Systolic</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#7c3aed"></div>Diastolic</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#059669"></div>ชีพจร</div>
+      </div>
+      <div class="chart-wrap"><canvas id="bpChart"></canvas></div>
+    </div>
+    <!-- BP Scale -->
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-title">📋 เกณฑ์ความดัน (AHA 2017)</div>
+      <div class="bp-scale">
+        <div class="scale-row"><div class="scale-dot" style="background:#7c3aed"></div><div class="scale-name">ต่ำ</div><div class="scale-range">&lt; 90/60</div></div>
+        <div class="scale-row"><div class="scale-dot" style="background:#059669"></div><div class="scale-name">ปกติ</div><div class="scale-range">&lt; 120/80</div></div>
+        <div class="scale-row"><div class="scale-dot" style="background:#d97706"></div><div class="scale-name">สูงกว่าปกติ</div><div class="scale-range">120–129 / &lt;80</div></div>
+        <div class="scale-row"><div class="scale-dot" style="background:#ea580c"></div><div class="scale-name">ความดันสูง ระดับ 1</div><div class="scale-range">130–139 / 80–89</div></div>
+        <div class="scale-row"><div class="scale-dot" style="background:#dc2626"></div><div class="scale-name">ความดันสูง ระดับ 2</div><div class="scale-range">≥ 140 / ≥ 90</div></div>
+        <div class="scale-row"><div class="scale-dot" style="background:#991b1b;animation:pulse-dot 1s infinite"></div><div class="scale-name">วิกฤต (Crisis)</div><div class="scale-range">&gt;180 / &gt;120</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════
+       TAB: ADD
+  ══════════════════════════════════════ -->
+  <section class="tab-section sec-body" id="sec-add">
+    <div class="card">
+      <div class="card-title">✏️ บันทึกการวัด</div>
+      <div id="addPatientAlert" style="display:none;" class="info-box">⚠️ กรุณาเลือกคนไข้ก่อนบันทึก</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Systolic (บน)</label><input class="form-input" type="number" id="inSys" placeholder="120" min="50" max="250" inputmode="numeric"/></div>
+        <div class="form-group"><label>Diastolic (ล่าง)</label><input class="form-input" type="number" id="inDia" placeholder="80" min="30" max="150" inputmode="numeric"/></div>
+        <div class="form-group"><label>ชีพจร (bpm)</label><input class="form-input" type="number" id="inPulse" placeholder="72" min="30" max="200" inputmode="numeric"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>ท่าวัด</label>
+          <select class="form-select" id="inPos"><option>นั่ง</option><option>นอน</option><option>ยืน</option></select>
+        </div>
+        <div class="form-group"><label>แขน</label>
+          <select class="form-select" id="inArm"><option>แขนซ้าย</option><option>แขนขวา</option></select>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:10px;"><label>บันทึกเพิ่มเติม</label>
+        <textarea class="form-note" id="inNote" rows="2" placeholder="เช่น หลังออกกำลังกาย, หลังกินยา..."></textarea>
+      </div>
+      <div class="bp-preview" id="bpPreview" style="display:none;">
+        <div><div class="bp-preview-nums" id="prevNums">--/--</div><div style="font-size:.68rem;color:var(--text-dim);margin-top:1px;">mmHg</div></div>
+        <div id="prevBadge"></div>
+      </div>
+      <button class="btn-primary" id="btnSave" onclick="saveReading()">💾 บันทึก</button>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════
+       TAB: HISTORY
+  ══════════════════════════════════════ -->
+  <section class="tab-section sec-body" id="sec-history">
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-title">📋 ประวัติการวัด</div>
+      <div id="syncBar" class="sync-bar" style="display:none;">
+        <span class="spinning">⟳</span><span id="syncMsg">กำลังซิงค์...</span>
+      </div>
+      <div id="historyList"></div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════
+       TAB: SETTINGS (password protected)
+  ══════════════════════════════════════ -->
+  <section class="tab-section sec-body" id="sec-settings">
+    <!-- ☁️ Google Sheets Sync -->
+    <div class="card">
+      <div class="card-title">☁️ Google Sheets Sync</div>
+      <div class="info-box">🔒 ข้อมูลจะถูกส่งไปยัง Google Sheets ตาม Sheet name ของคนไข้</div>
+      <div class="form-group">
+        <label>Google Apps Script URL</label>
+        <input class="gas-input-field" type="url" id="gasUrl" placeholder="https://script.google.com/macros/s/.../exec"/>
+      </div>
+      <div id="gasStatus"></div>
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button class="btn-sm" style="flex:1;" onclick="testGAS()">🔍 ทดสอบ</button>
+        <button class="btn-sm" style="flex:1;background:var(--accent-bg);color:var(--accent);border-color:rgba(14,165,233,.3);" onclick="saveGASUrl()">💾 บันทึก URL</button>
+      </div>
+    </div>
+
+    <!-- 👥 จัดการคนไข้ -->
+    <div class="card">
+      <div class="card-title">👥 จัดการคนไข้</div>
+      <div id="settingPatientList"></div>
+      <button class="btn-outline" style="margin-top:10px;" onclick="openPatientModal()">➕ เพิ่มคนไข้ใหม่</button>
+    </div>
+
+    <!-- ℹ️ เกี่ยวกับแอป -->
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-title">ℹ️ เกี่ยวกับแอป</div>
+      <div class="setting-row">
+        <div><div class="setting-label">Home BP Tracker</div><div class="setting-sub">ระบบติดตามความดันโลหิต</div></div>
+        <div style="font-size:.8rem;color:var(--text-dim);">v2.1.0</div>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">ล้างข้อมูลทั้งหมด</div><div class="setting-sub">ลบข้อมูลทุกคนไข้ออกจากเครื่อง</div></div>
+        <button class="btn-sm btn-danger" onclick="clearAllData()">🗑️ ล้างข้อมูล</button>
+      </div>
+    </div>
+  </section>
+
+</div><!-- /app -->
+
+<!-- ══ TOAST ══ -->
+<div id="toast"></div>
+
+<!-- ══ BOTTOM NAV ══ -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="nav-home"     onclick="switchTab('home')">
+    <span class="nav-icon">🏠</span><span class="nav-lbl">หน้าหลัก</span>
+  </button>
+  <button class="nav-btn"        id="nav-add"      onclick="switchTab('add')">
+    <span class="nav-icon">➕</span><span class="nav-lbl">บันทึก</span>
+  </button>
+  <button class="nav-btn"        id="nav-history"  onclick="switchTab('history')">
+    <span class="nav-icon">📋</span><span class="nav-lbl">ประวัติ</span>
+  </button>
+  <button class="nav-btn"        id="nav-settings" onclick="switchTab('settings')">
+    <span class="nav-icon">⚙️</span><span class="nav-lbl">ตั้งค่า</span>
+  </button>
+</nav>
+
+<!-- ══ MODAL: PATIENT SELECTOR ══ -->
+<div class="modal-overlay" id="patientModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">👤 เลือกคนไข้</div>
+      <button class="modal-close" onclick="closePatientModal()">✕</button>
+    </div>
+    <div id="patientModalList"></div>
+    <div class="divider"></div>
+    <div id="addPatientForm">
+      <div style="font-size:.85rem;font-weight:600;color:var(--text);margin-bottom:10px;">➕ เพิ่มคนไข้</div>
+      <input class="gas-input-field" type="text" id="newPatientName" placeholder="ชื่อ-นามสกุล" maxlength="60"/>
+      <input class="gas-input-field" type="tel" id="newPatientPhone" placeholder="เบอร์โทรศัพท์ (ถ้ามี)"/>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-outline" style="flex:1;" onclick="cancelAddPatient()">ยกเลิก</button>
+        <button class="btn-primary btn-green" style="flex:1;margin-top:0;" onclick="addPatient()">+ เพิ่มคนไข้</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PASSWORD LOCK ══ -->
+<div class="pw-lock" id="pwLock" style="display:none;">
+  <div class="pw-box">
+    <div class="pw-icon">🔐</div>
+    <div class="pw-title">การตั้งค่าระบบ</div>
+    <div class="pw-sub">กรุณาใส่รหัสผ่านเพื่อเข้าถึงส่วนตั้งค่า</div>
+    <input class="pw-input" type="password" id="pwInput" placeholder="••••••••" maxlength="20"
+      onkeydown="if(event.key==='Enter')checkPassword()"/>
+    <div class="pw-err" id="pwErr"></div>
+    <button class="btn-primary" onclick="checkPassword()">🔓 ยืนยัน</button>
+    <button class="btn-outline" style="margin-top:8px;width:100%;" onclick="cancelPassword()">ยกเลิก</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let patients      = JSON.parse(localStorage.getItem('bp_patients') || '[]');
+let allReadings   = JSON.parse(localStorage.getItem('bp_readings_v2') || '{}');
+let currentPid    = localStorage.getItem('bp_current_patient') || null;
+let gasUrl        = localStorage.getItem('bp_gas_url') || '';
+let chart         = null;
+let settingsUnlocked = false;
+
+// ── current patient readings shortcut ──
+function getReadings(pid) {
+  pid = pid || currentPid;
+  if (!pid) return [];
+  return allReadings[pid] || [];
+}
+function setReadings(arr, pid) {
+  pid = pid || currentPid;
+  if (!pid) return;
+  allReadings[pid] = arr;
+  localStorage.setItem('bp_readings_v2', JSON.stringify(allReadings));
+}
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+function init() {
+  if (gasUrl) document.getElementById('gasUrl').value = gasUrl;
+  updatePatientName();
+  updateHeaderCount();
+  renderLatest(); renderStats(); renderChart();
+  setupPreview();
+}
+
+// ══════════════════════════════════════════
+//  TABS
+// ══════════════════════════════════════════
+function switchTab(tab) {
+  if (tab === 'settings' && !settingsUnlocked) {
+    showPasswordLock(tab); return;
+  }
+  ['home','add','history','settings'].forEach(t => {
+    document.getElementById('sec-'+t).classList.toggle('active', t===tab);
+    document.getElementById('nav-'+t).classList.toggle('active', t===tab);
+  });
+  if (tab === 'history')  renderHistory();
+  if (tab === 'add')      checkPatientSelected();
+  if (tab === 'settings') renderSettingPatients();
+}
+
+// ══════════════════════════════════════════
+//  PASSWORD
+// ══════════════════════════════════════════
+let pendingTab = '';
+function showPasswordLock(tab) {
+  pendingTab = tab;
+  document.getElementById('pwLock').style.display = 'flex';
+  document.getElementById('pwInput').value = '';
+  document.getElementById('pwErr').textContent = '';
+  setTimeout(() => document.getElementById('pwInput').focus(), 100);
+}
+function checkPassword() {
+  const val = document.getElementById('pwInput').value;
+  if (val === 'P@ssw0rd') {
+    settingsUnlocked = true;
+    document.getElementById('pwLock').style.display = 'none';
+    switchTab(pendingTab);
+  } else {
+    document.getElementById('pwErr').textContent = '❌ รหัสผ่านไม่ถูกต้อง';
+    document.getElementById('pwInput').value = '';
+    document.getElementById('pwInput').focus();
+  }
+}
+function cancelPassword() {
+  document.getElementById('pwLock').style.display = 'none';
+}
+
+// ══════════════════════════════════════════
+//  PATIENT MODAL
+// ══════════════════════════════════════════
+function openPatientModal() {
+  renderPatientModalList();
+  document.getElementById('patientModal').classList.add('open');
+  document.getElementById('newPatientName').value = '';
+  document.getElementById('newPatientPhone').value = '';
+}
+function closePatientModal() {
+  document.getElementById('patientModal').classList.remove('open');
+}
+function cancelAddPatient() {
+  document.getElementById('newPatientName').value = '';
+  document.getElementById('newPatientPhone').value = '';
+}
+
+function renderPatientModalList() {
+  const el = document.getElementById('patientModalList');
+  if (!patients.length) {
+    el.innerHTML = `<div class="empty" style="padding:16px 0 8px;"><div class="empty-icon" style="font-size:2rem;">👥</div><div class="empty-text">ยังไม่มีคนไข้<br>เพิ่มคนไข้ด้านล่าง</div></div>`;
+    return;
+  }
+  el.innerHTML = patients.map(p => {
+    const readings = getReadings(p.id);
+    const isActive = p.id === currentPid;
+    const avatar = p.name ? p.name.charAt(0).toUpperCase() : '?';
+    return `<div class="patient-item ${isActive?'active-p':''}" onclick="selectPatient('${p.id}')">
+      <div class="patient-avatar">${avatar}</div>
+      <div class="patient-info">
+        <div class="patient-name">${p.name || '(ไม่มีชื่อ)'} ${isActive?'<span class="patient-badge">Active</span>':''}</div>
+        <div class="patient-meta">${readings.length} รายการ ${p.phone?'· '+p.phone:''}</div>
+      </div>
+      <button class="patient-edit" onclick="event.stopPropagation();editPatientNote('${p.id}')" title="แก้ไข">✏️</button>
+    </div>`;
+  }).join('');
+}
+
+function selectPatient(pid) {
+  currentPid = pid;
+  localStorage.setItem('bp_current_patient', pid);
+  updatePatientName();
+  updateHeaderCount();
+  renderLatest(); renderStats(); renderChart();
+  closePatientModal();
+  showToast('✅ เลือกคนไข้แล้ว', 'success');
+}
+
+function addPatient() {
+  const name  = document.getElementById('newPatientName').value.trim();
+  const phone = document.getElementById('newPatientPhone').value.trim();
+  if (!name) { showToast('กรุณากรอกชื่อ-นามสกุล', 'error'); return; }
+  const pid = 'p_' + Date.now();
+  patients.push({ id: pid, name, phone, createdAt: Date.now() });
+  localStorage.setItem('bp_patients', JSON.stringify(patients));
+  allReadings[pid] = [];
+  localStorage.setItem('bp_readings_v2', JSON.stringify(allReadings));
+  selectPatient(pid);
+  renderPatientModalList();
+  showToast(`✅ เพิ่ม "${name}" แล้ว`, 'success');
+  document.getElementById('newPatientName').value = '';
+  document.getElementById('newPatientPhone').value = '';
+}
+
+function editPatientNote(pid) {
+  const p = patients.find(x => x.id===pid);
+  if (!p) return;
+  const newName = prompt('แก้ไขชื่อคนไข้:', p.name);
+  if (newName === null) return;
+  if (!newName.trim()) { showToast('ชื่อไม่ถูกต้อง','error'); return; }
+  p.name = newName.trim();
+  localStorage.setItem('bp_patients', JSON.stringify(patients));
+  updatePatientName();
+  renderPatientModalList();
+  renderSettingPatients();
+  showToast('✅ แก้ไขชื่อแล้ว','success');
+}
+
+function updatePatientName() {
+  const p = patients.find(x => x.id===currentPid);
+  document.getElementById('currentPatientName').textContent = p ? p.name : 'เลือกคนไข้';
+}
+
+function updateHeaderCount() {
+  document.getElementById('hdrCount').textContent = getReadings().length;
+}
+
+// ══════════════════════════════════════════
+//  SETTINGS: PATIENT LIST
+// ══════════════════════════════════════════
+function renderSettingPatients() {
+  const el = document.getElementById('settingPatientList');
+  if (!patients.length) {
+    el.innerHTML = `<div class="empty" style="padding:12px 0;"><div class="empty-icon" style="font-size:1.8rem;">👥</div><div class="empty-text">ยังไม่มีคนไข้</div></div>`;
+    return;
+  }
+  el.innerHTML = patients.map(p => {
+    const cnt = getReadings(p.id).length;
+    const isActive = p.id === currentPid;
+    const avatar = p.name ? p.name.charAt(0).toUpperCase() : '?';
+    return `<div class="patient-item" style="cursor:default;">
+      <div class="patient-avatar" style="background:${isActive?'linear-gradient(135deg,#0369a1,#0ea5e9)':'linear-gradient(135deg,#64748b,#94a3b8)'}">${avatar}</div>
+      <div class="patient-info">
+        <div class="patient-name">${p.name} ${isActive?'<span class="patient-badge">Active</span>':''}</div>
+        <div class="patient-meta">${cnt} รายการ ${p.phone?'· '+p.phone:''}</div>
+      </div>
+      <button class="patient-edit" onclick="editPatientNote('${p.id}')" title="แก้ไข">✏️</button>
+      <button class="patient-del" onclick="deletePatient('${p.id}')" title="ลบ">🗑️</button>
+    </div>`;
+  }).join('');
+}
+
+function deletePatient(pid) {
+  const p = patients.find(x => x.id===pid);
+  if (!p) return;
+  const cnt = getReadings(pid).length;
+  if (!confirm(`ลบคนไข้ "${p.name}"?\nข้อมูลการวัด ${cnt} รายการจะถูกลบทั้งหมด`)) return;
+  patients = patients.filter(x => x.id!==pid);
+  delete allReadings[pid];
+  localStorage.setItem('bp_patients', JSON.stringify(patients));
+  localStorage.setItem('bp_readings_v2', JSON.stringify(allReadings));
+  if (currentPid === pid) {
+    currentPid = patients.length ? patients[0].id : null;
+    localStorage.setItem('bp_current_patient', currentPid || '');
+    updatePatientName(); updateHeaderCount();
+    renderLatest(); renderStats(); renderChart();
+  }
+  renderSettingPatients();
+  showToast(`🗑️ ลบ "${p.name}" แล้ว`, 'success');
+}
+
+function checkPatientSelected() {
+  const alert = document.getElementById('addPatientAlert');
+  alert.style.display = currentPid ? 'none' : 'flex';
+  document.getElementById('btnSave').disabled = !currentPid;
+}
+
+// ══════════════════════════════════════════
+//  BP STATUS
+// ══════════════════════════════════════════
+function getBPStatus(sys, dia) {
+  if (sys > 180 || dia > 120) return { cls:'s-crisis',   label:'⚠️ วิกฤต',           color:'#991b1b' };
+  if (sys >= 140 || dia >= 90) return { cls:'s-high2',   label:'🔴 สูงระดับ 2',       color:'#dc2626' };
+  if (sys >= 130 || dia >= 80) return { cls:'s-high1',   label:'🟠 สูงระดับ 1',       color:'#ea580c' };
+  if (sys >= 120 && dia < 80)  return { cls:'s-elevated',label:'🟡 สูงกว่าปกติ',      color:'#d97706' };
+  if (sys < 90  || dia < 60)   return { cls:'s-low',     label:'🟣 ความดันต่ำ',       color:'#7c3aed' };
+  return                               { cls:'s-normal',  label:'🟢 ปกติ',            color:'#059669' };
+}
+
+// ══════════════════════════════════════════
+//  RENDER LATEST
+// ══════════════════════════════════════════
+function renderLatest() {
+  const el = document.getElementById('latestContent');
+  const rs = getReadings();
+  if (!rs.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">💓</div><div class="empty-text">ยังไม่มีข้อมูล<br>เริ่มบันทึกการวัดแรกของคุณ</div></div>`;
+    return;
+  }
+  const r  = rs[rs.length-1];
+  const st = getBPStatus(r.sys, r.dia);
+  const d  = new Date(r.ts);
+  const ds = d.toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const p  = patients.find(x=>x.id===currentPid);
+  el.innerHTML = `
+    ${p ? `<div style="font-size:.72rem;color:var(--text-dim);margin-bottom:10px;">👤 ${p.name}</div>` : ''}
+    <div class="bp-summary">
+      <div class="bp-main">
+        <div class="bp-value">
+          <span class="bp-sys" style="color:${st.color}">${r.sys}</span>
+          <span class="bp-sep">/</span>
+          <span class="bp-dia" style="color:${st.color}">${r.dia}</span>
+        </div>
+        <div class="bp-unit">mmHg · ${ds}</div>
+        <div class="status-badge ${st.cls}"><span class="dot"></span>${st.label}</div>
+      </div>
+      <div class="bp-side">
+        <div class="bp-mini"><div class="bp-mini-label">💓 ชีพจร</div><div class="bp-mini-val">${r.pulse}</div><div style="font-size:.58rem;color:var(--text-muted)">bpm</div></div>
+        <div class="bp-mini"><div class="bp-mini-label">📍 ท่า</div><div class="bp-mini-val" style="font-size:.85rem;font-family:'Kanit'">${r.pos||'นั่ง'}</div></div>
+      </div>
+    </div>
+    ${r.note?`<div style="margin-top:10px;font-size:.75rem;color:var(--accent);padding:8px 10px;background:var(--accent-bg);border-radius:8px;border-left:3px solid var(--accent2);">📝 ${r.note}</div>`:''}`;
+}
+
+// ══════════════════════════════════════════
+//  RENDER STATS
+// ══════════════════════════════════════════
+function renderStats() {
+  const week = getReadings().filter(r => Date.now()-r.ts < 7*86400000);
+  const avg  = arr => arr.length ? Math.round(arr.reduce((a,b)=>a+b,0)/arr.length) : '--';
+  document.getElementById('avgSys').textContent   = avg(week.map(r=>r.sys));
+  document.getElementById('avgDia').textContent   = avg(week.map(r=>r.dia));
+  document.getElementById('avgPulse').textContent = avg(week.map(r=>r.pulse));
+  document.getElementById('totalCount').textContent = getReadings().length;
+}
+
+// ══════════════════════════════════════════
+//  RENDER CHART
+// ══════════════════════════════════════════
+function renderChart() {
+  const recent = [...getReadings()].slice(-14);
+  const ctx = document.getElementById('bpChart');
+  if (chart) { chart.destroy(); chart=null; }
+  if (!recent.length) return;
+  const labels = recent.map(r=>{
+    const d=new Date(r.ts);
+    return `${d.getDate()}/${d.getMonth()+1}`;
+  });
+  chart = new Chart(ctx, {
+    type:'line',
+    data:{
+      labels,
+      datasets:[
+        {label:'Systolic', data:recent.map(r=>r.sys),  borderColor:'#0ea5e9',backgroundColor:'rgba(14,165,233,.08)',tension:.4,pointRadius:4,pointBackgroundColor:'#0ea5e9',fill:true},
+        {label:'Diastolic',data:recent.map(r=>r.dia),  borderColor:'#7c3aed',backgroundColor:'rgba(124,58,237,.06)',tension:.4,pointRadius:4,pointBackgroundColor:'#7c3aed',fill:true},
+        {label:'ชีพจร',   data:recent.map(r=>r.pulse),borderColor:'#059669',backgroundColor:'transparent',tension:.4,pointRadius:3,pointBackgroundColor:'#059669',fill:false,borderDash:[4,3]},
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(255,255,255,.95)',titleColor:'#1a2a3a',bodyColor:'#5580a0',borderColor:'#cde0f0',borderWidth:1,padding:10}},
+      scales:{
+        x:{ticks:{color:'#8aaccb',font:{size:10,family:'Kanit'},maxRotation:0},grid:{color:'rgba(14,120,200,.06)'}},
+        y:{ticks:{color:'#8aaccb',font:{size:10}},grid:{color:'rgba(14,120,200,.07)'},suggestedMin:50,suggestedMax:200}
+      }
+    }
+  });
+}
+
+// ══════════════════════════════════════════
+//  RENDER HISTORY
+// ══════════════════════════════════════════
+function renderHistory() {
+  const el = document.getElementById('historyList');
+  const rs = getReadings();
+  if (!rs.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">ยังไม่มีประวัติการวัด</div></div>`;
+    return;
+  }
+  const sorted = [...rs].reverse();
+  el.innerHTML = sorted.map((r,i) => {
+    const st = getBPStatus(r.sys,r.dia);
+    const d  = new Date(r.ts);
+    const ds = d.toLocaleString('th-TH',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const realIdx = rs.length-1-i;
+    return `<div class="history-item">
+      <div class="hi-indicator" style="background:${st.color}"></div>
+      <div class="hi-vals">
+        <div class="hi-bp" style="color:${st.color}">${r.sys}<span style="color:var(--text-muted);font-size:.85rem;">/</span>${r.dia}</div>
+        <div class="hi-meta">${ds} · ${r.pos||'นั่ง'} · ${r.arm||'แขนซ้าย'}</div>
+        ${r.note?`<div style="font-size:.66rem;color:var(--text-dim);margin-top:2px;">📝 ${r.note}</div>`:''}
+      </div>
+      <div class="hi-pulse"><div class="hi-pulse-val">${r.pulse}</div><div class="hi-pulse-lbl">bpm</div></div>
+      <button class="hi-del" onclick="deleteReading(${realIdx})">🗑️</button>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════
+//  PREVIEW
+// ══════════════════════════════════════════
+function setupPreview() {
+  ['inSys','inDia','inPulse'].forEach(id=>{
+    document.getElementById(id).addEventListener('input',updatePreview);
+  });
+}
+function updatePreview() {
+  const sys = parseInt(document.getElementById('inSys').value);
+  const dia = parseInt(document.getElementById('inDia').value);
+  const prev = document.getElementById('bpPreview');
+  if (!sys||!dia){prev.style.display='none';return;}
+  prev.style.display='flex';
+  const st = getBPStatus(sys,dia);
+  document.getElementById('prevNums').textContent=`${sys}/${dia}`;
+  document.getElementById('prevNums').style.color=st.color;
+  document.getElementById('prevBadge').innerHTML=`<div class="status-badge ${st.cls}"><span class="dot"></span>${st.label}</div>`;
+}
+
+// ══════════════════════════════════════════
+//  SAVE READING
+// ══════════════════════════════════════════
+async function saveReading() {
+  if (!currentPid) { showToast('กรุณาเลือกคนไข้ก่อน','error'); return; }
+  const sys   = parseInt(document.getElementById('inSys').value);
+  const dia   = parseInt(document.getElementById('inDia').value);
+  const pulse = parseInt(document.getElementById('inPulse').value);
+  const pos   = document.getElementById('inPos').value;
+  const arm   = document.getElementById('inArm').value;
+  const note  = document.getElementById('inNote').value.trim();
+  if (!sys||!dia||!pulse)    {showToast('กรุณากรอกข้อมูลให้ครบ','error');return;}
+  if (sys<50||sys>250)       {showToast('Systolic ไม่ถูกต้อง (50-250)','error');return;}
+  if (dia<30||dia>150)       {showToast('Diastolic ไม่ถูกต้อง (30-150)','error');return;}
+  if (pulse<30||pulse>200)   {showToast('ชีพจรไม่ถูกต้อง (30-200)','error');return;}
+
+  const r = {sys,dia,pulse,pos,arm,note,ts:Date.now()};
+  const rs = getReadings();
+  rs.push(r);
+  setReadings(rs);
+  updateHeaderCount();
+  showToast('✅ บันทึกสำเร็จ','success');
+
+  document.getElementById('inSys').value='';
+  document.getElementById('inDia').value='';
+  document.getElementById('inPulse').value='';
+  document.getElementById('inNote').value='';
+  document.getElementById('bpPreview').style.display='none';
+
+  renderLatest(); renderStats(); renderChart();
+  if (gasUrl) syncToGAS(r);
+}
+
+// ══════════════════════════════════════════
+//  DELETE READING
+// ══════════════════════════════════════════
+function deleteReading(idx) {
+  if (!confirm('ลบข้อมูลนี้?')) return;
+  const rs = getReadings();
+  rs.splice(idx,1);
+  setReadings(rs);
+  updateHeaderCount();
+  renderLatest(); renderStats(); renderChart(); renderHistory();
+  showToast('🗑️ ลบแล้ว','success');
+}
+
+// ══════════════════════════════════════════
+//  GAS SYNC
+// ══════════════════════════════════════════
+function saveGASUrl() {
+  const url = document.getElementById('gasUrl').value.trim();
+  if (!url) {showToast('กรุณากรอก URL','error');return;}
+  gasUrl = url;
+  localStorage.setItem('bp_gas_url',url);
+  showToast('✅ บันทึก URL แล้ว','success');
+}
+async function testGAS() {
+  const url = document.getElementById('gasUrl').value.trim();
+  const el  = document.getElementById('gasStatus');
+  if (!url) {el.innerHTML='<div class="gas-status-msg gas-err">กรุณากรอก URL ก่อน</div>';return;}
+  el.innerHTML='<div class="gas-status-msg" style="background:var(--accent-bg);color:var(--accent);">⏳ กำลังทดสอบ...</div>';
+  try {
+    await fetch(url+'?action=ping',{mode:'no-cors'});
+    el.innerHTML='<div class="gas-status-msg gas-ok">✅ เชื่อมต่อได้ (no-cors mode)</div>';
+  } catch(e) {
+    el.innerHTML=`<div class="gas-status-msg gas-err">❌ ${e.message}</div>`;
+  }
+}
+async function syncToGAS(r) {
+  if (!gasUrl||!currentPid) return;
+  const p = patients.find(x=>x.id===currentPid);
+  if (!p) return;
+  showSyncBar('กำลังส่งข้อมูลไป Google Sheets...');
+  const params = new URLSearchParams({
+    action: 'add',
+    sheet:  p.name,        // ← sheet name = ชื่อคนไข้
+    patient:p.name,
+    sys:    r.sys,
+    dia:    r.dia,
+    pulse:  r.pulse,
+    pos:    r.pos,
+    arm:    r.arm,
+    note:   r.note,
+    ts:     new Date(r.ts).toLocaleString('th-TH')
+  });
+  try {
+    await fetch(`${gasUrl}?${params}`,{mode:'no-cors'});
+    hideSyncBar();
+    showToast('☁️ ซิงค์ Sheets สำเร็จ','success');
+  } catch(e) {
+    hideSyncBar();
+    showToast('⚠️ ซิงค์ไม่สำเร็จ (บันทึกในเครื่องแล้ว)','error');
+  }
+}
+function showSyncBar(msg){const b=document.getElementById('syncBar');document.getElementById('syncMsg').textContent=msg;b.style.display='flex';}
+function hideSyncBar(){document.getElementById('syncBar').style.display='none';}
+
+// ══════════════════════════════════════════
+//  CLEAR ALL
+// ══════════════════════════════════════════
+function clearAllData() {
+  if (!confirm('ลบข้อมูลทั้งหมดออกจากเครื่อง?\nการกระทำนี้ไม่สามารถย้อนกลับได้!')) return;
+  localStorage.removeItem('bp_patients');
+  localStorage.removeItem('bp_readings_v2');
+  localStorage.removeItem('bp_current_patient');
+  patients=[]; allReadings={}; currentPid=null;
+  updatePatientName(); updateHeaderCount();
+  renderLatest(); renderStats(); renderChart();
+  renderSettingPatients();
+  showToast('🗑️ ล้างข้อมูลทั้งหมดแล้ว','info');
+}
+
+// ══════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════
+let toastTimer;
+function showToast(msg,type='success'){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className=`show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{t.className='';},2500);
+}
+
+// ══════════════════════════════════════════
+//  CLOSE MODAL ON OVERLAY CLICK
+// ══════════════════════════════════════════
+document.getElementById('patientModal').addEventListener('click',function(e){
+  if(e.target===this) closePatientModal();
+});
+
+// ══════════════════════════════════════════
+//  START
+// ══════════════════════════════════════════
+init();
+</script>
+</body>
+</html>
